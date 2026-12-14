@@ -1,7 +1,7 @@
 Redmine::Plugin.register :redmine_task_flow do
   name 'Redmine Task Flow'
   description 'Visual DAG task flow editor and bulk issue creator for Redmine'
-  version '0.1.0'
+  version '0.1.1'
   requires_redmine version_or_higher: '6.0.0'
 
   project_module :task_flow do
