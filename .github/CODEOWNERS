@@ -1,6 +1,9 @@
 /.github/CODEOWNERS @tiohsa
 /AGENTS.md @tiohsa
 /agents/rules/ @tiohsa
+/sgconfig.yml @tiohsa
+/rules/ @tiohsa
+/rule-tests/ @tiohsa
 /verification/ @tiohsa
 /frontend/package.json @tiohsa
 /frontend/package-lock.json @tiohsa

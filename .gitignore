@@ -32,3 +32,5 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

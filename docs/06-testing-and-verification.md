@@ -60,10 +60,10 @@
 
 プラグインルートで `node verification/verify-cli.mjs` を実行する。`npm --prefix frontend run --silent verify:all` でも同じ検証が実行される。Node.js・Ruby とインストール済みのフロントエンド依存を用意する。
 
-- 全体検証は、機能マップ、境界・仕様対応・テスト品質のチェックとその回帰テスト、TypeScript、Vitest、一時ディレクトリへの Vite ビルド、Docker 上の Minitest、Playwright の順に実行する。Minitest の専用 test DB は §1.3 のスクリプトで準備する。
+- 全体検証は、機能マップ、境界・仕様対応・テスト品質のチェックとその回帰テスト、`ast-grep` テスト・スキャン（生ログ出力禁止等）、TypeScript、Vitest、一時ディレクトリへの Vite ビルド、Docker 上の Minitest、Playwright の順に実行する。Minitest の専用 test DB は §1.3 のスクリプトで準備する。
 - ブラウザースモークには既存の Playwright と Chromium を使う。Playwright を通常のモジュール検索で読み込めない場合は `TASK_FLOW_PLAYWRIGHT_MODULE` にモジュールディレクトリの絶対パスを設定する。インストール済みの Chrome を使用する場合は `TASK_FLOW_BROWSER_CHANNEL=chrome` を指定する。接続先は `TASK_FLOW_REDMINE_URL` で指定でき、既定値は `http://localhost:3000`。
 - スモークは [既存のシナリオ](fullscreen-layering/browser-check.js) を呼び出し、Redmine のログイン画面で一時ビルドした JS/CSS と模擬 API を使って全画面、ノード追加、モーダル、エラー表示を確認する。認証後の権限、実 DB への保存、D&D、下書き復元は §4 の実環境シナリオに従って確認する。
-- `node verification/verify-cli.mjs --local` は機能マップ、静的チェックとその回帰テスト、TypeScript、Vitest、Vite を実行する。Docker・ブラウザーを用意できない場合や GitHub Actions で使う。
+- `node verification/verify-cli.mjs --local` は機能マップ、静的チェックとその回帰テスト、`ast-grep` テスト・スキャン、TypeScript、Vitest、Vite を実行する。Docker・ブラウザーを用意できない場合や GitHub Actions で使う。`--help` でオプションと環境変数一覧を表示する。
 - 標準出力は `status`、`scope`、各チェックの `durationMs` と成否、`metrics`、スクリーンショットの `artifacts` を含む JSON。全体検証では Chrome 起動を含むブラウザースモークの所要時間を `metrics.browserSmokeDurationMs` に出力する。機能マップで定めた上限（60 秒）を超えるか、選んだ範囲のチェックが失敗した場合は終了コード 1 を返す。実行ログは標準エラー出力に出す。[機能とチェックの対応](../verification/feature-map.json)
 
 ### 1.6 境界チェックと Ratchet Mode
@@ -72,7 +72,9 @@
 
 テストは機能の公開入口を使う。静的チェックは抑止コメント、製品モジュールへの直接の `vi.mock`／`vi.doMock` や Ruby の `TaskFlow` 定数への `stub`、曖昧なアサーション、スパイだけのアサーション、1 ケースあたり 5 検証・40 行の上限を検査する。テストデータの用意や外部 I/O の差し替えにはブラウザー API や Rails の fixture を使える。期待値や実装を写したテスト、間接的なモックはレビューで確認する。[テスト品質ルール](../agents/rules/testing-anti-patterns.md)
 
-新規機能の各ディレクトリに公開入口を置き、`docs/<feature>/SPEC.md` に ``- 正常系 `TEST-ID` 条件`` と、該当する `境界値` または `失敗系` の行を記載する。Ruby の機能名のアンダースコアは仕様書のパスではハイフンに変換する。静的チェックは各 ID で始まる Vitest のテスト名または Rails の `test '...'` が登録されていることを確認する。受け入れ条件を実際に検証しているかはレビューで確認する。[記載例](../verification/_reference-example/README.md#公開契約とテスト)
+新規機能の各ディレクトリに公開入口を置き、`docs/<feature>/SPEC.md` に ``- 正常系 `TEST-ID` 条件`` と、該当する `境界値` または `失敗系` の行を記載する。Ruby の機能名のアンダースコアは仕様書のパスではハイフンに変換する。静的チェックは各 ID で始まる Vitest のテスト名または Rails の `test '...'` が登録されていることを確認する。受け入れ条件を実際に検証しているかはレビューで確認する。実装・テスト例は [一括変更仕様](bulk-node-edit/SPEC.md) と [実装例](../frontend/src/features/bulk-node-edit/index.ts) を参照する。
+
+単一ファイル AST のギャップ補完（製品コードの生の `console.*` / `puts` / `print` / `p` 出力禁止や Three-Strike ルールの昇格先）は `sgconfig.yml`、`rules/*.yml`、`rule-tests/*.yml` で管理し、`ast-grep test` と `ast-grep scan` で検証する。ログ・機密情報の規約は [ログとシークレット保護](../agents/rules/logging-and-secrets.md) を参照する。
 
 ベースラインはファイルパス、ルール、対象、前後の空白を除いたソース行と、その重複数を照合する。ケース単位の違反にはケースの内容の SHA-256 も記録する。行番号の移動は許容し、ケース内を変更して同じ違反が残ると失敗する。違反が増えるか、解消済みの例外が残ると失敗する。例外を解消した PR では `node verification/check-architecture.mjs --print-baseline` で現在の候補を確認し、対応する行を [既存例外一覧](../verification/architecture-baseline.json) から削除する。
 

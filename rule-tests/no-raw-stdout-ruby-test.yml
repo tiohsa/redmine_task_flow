@@ -1,0 +1,11 @@
+id: no-raw-stdout-ruby
+valid:
+  - 'Rails.logger.info("task_flow.bulk_create")'
+  - 'io.puts("line")'
+  - 'p = 1'
+invalid:
+  - 'puts "debug"'
+  - 'puts("debug")'
+  - 'print "debug"'
+  - 'p payload'
+  - 'p(payload)'

@@ -1,0 +1,8 @@
+id: no-raw-console-tsx
+valid:
+  - 'const el = <div data-console="ok">ready</div>;'
+  - 'logger.error("task_flow.render", { message: "failed" });'
+invalid:
+  - 'console.log("mounted")'
+  - 'console.error("render error", err)'
+  - 'console.warn("deprecated")'

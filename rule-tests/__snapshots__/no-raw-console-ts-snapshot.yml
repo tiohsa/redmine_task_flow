@@ -1,0 +1,32 @@
+id: no-raw-console-ts
+snapshots:
+  console.debug("trace"):
+    labels:
+    - source: console.debug("trace")
+      style: primary
+      start: 0
+      end: 22
+  "console.error(\"failed\", err)":
+    labels:
+    - source: console.error("failed", err)
+      style: primary
+      start: 0
+      end: 28
+  "console.info(\"info\", id)":
+    labels:
+    - source: console.info("info", id)
+      style: primary
+      start: 0
+      end: 24
+  "console.log(\"debug\", payload)":
+    labels:
+    - source: console.log("debug", payload)
+      style: primary
+      start: 0
+      end: 29
+  console.warn("warning"):
+    labels:
+    - source: console.warn("warning")
+      style: primary
+      start: 0
+      end: 23

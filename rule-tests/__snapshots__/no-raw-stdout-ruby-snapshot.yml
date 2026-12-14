@@ -1,0 +1,52 @@
+id: no-raw-stdout-ruby
+snapshots:
+  p payload:
+    labels:
+    - source: p payload
+      style: primary
+      start: 0
+      end: 9
+    - source: p
+      style: secondary
+      start: 0
+      end: 1
+  p(payload):
+    labels:
+    - source: p(payload)
+      style: primary
+      start: 0
+      end: 10
+    - source: p
+      style: secondary
+      start: 0
+      end: 1
+  print "debug":
+    labels:
+    - source: print "debug"
+      style: primary
+      start: 0
+      end: 13
+    - source: print
+      style: secondary
+      start: 0
+      end: 5
+  puts "debug":
+    labels:
+    - source: puts "debug"
+      style: primary
+      start: 0
+      end: 12
+    - source: puts
+      style: secondary
+      start: 0
+      end: 4
+  puts("debug"):
+    labels:
+    - source: puts("debug")
+      style: primary
+      start: 0
+      end: 13
+    - source: puts
+      style: secondary
+      start: 0
+      end: 4

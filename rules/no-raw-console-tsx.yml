@@ -1,0 +1,16 @@
+id: no-raw-console-tsx
+language: Tsx
+severity: error
+message: 製品コードでの生の console 出力は禁止です。frontend/src/core/logging/ のロガーを使用してください。
+note: 詳細は agents/rules/logging-and-secrets.md を参照してください。
+files:
+  - frontend/src/**/*.tsx
+ignores:
+  - frontend/src/core/logging/**/*
+rule:
+  any:
+    - pattern: console.log($$$ARGS)
+    - pattern: console.error($$$ARGS)
+    - pattern: console.warn($$$ARGS)
+    - pattern: console.info($$$ARGS)
+    - pattern: console.debug($$$ARGS)

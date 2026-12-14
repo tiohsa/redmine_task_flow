@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const frontend = join(root, 'frontend');
+const astGrepBin = join(frontend, 'node_modules', '.bin', 'ast-grep');
 const args = process.argv.slice(2);
+const help = args.length === 1 && (args[0] === '--help' || args[0] === '-h');
 const local = args.length === 1 && args[0] === '--local';
 const start = performance.now();
 const elapsed = (since) => Math.round(performance.now() - since);
@@ -54,8 +56,25 @@ function run(id, command, commandArgs, { cwd = root, after } = {}) {
   });
 }
 
+if (help) {
+  console.log([
+    '使い方: node verification/verify-cli.mjs [--local | --help]',
+    '',
+    'オプション:',
+    '  --local  Docker / ブラウザースモークを除いたローカル・CI 向け静的/単体検証を実行',
+    '  --help   このヘルプを表示',
+    '',
+    '環境変数:',
+    '  TASK_FLOW_PLAYWRIGHT_MODULE   Playwright モジュールディレクトリの絶対パス',
+    '  TASK_FLOW_BROWSER_CHANNEL     使用するブラウザチャンネル (例: chrome)',
+    '  TASK_FLOW_REDMINE_URL         スモーク接続先 Redmine URL (既定: http://localhost:3000)',
+    '  TASK_FLOW_BASELINE_REFERENCE  Ratchet Mode 比較用のベースライン JSON パス',
+  ].join('\n'));
+  process.exit(0);
+}
+
 if (args.length && !local) {
-  console.error('使い方: node verification/verify-cli.mjs [--local]');
+  console.error('使い方: node verification/verify-cli.mjs [--local | --help]');
   checks.push({ id: 'arguments', status: 'failed', durationMs: 0 });
 } else {
   const output = await mkdtemp(join(tmpdir(), 'task-flow-verify-'));
@@ -64,6 +83,8 @@ if (args.length && !local) {
     const smokeBudget = await readSmokeBudget();
     await run('architecture', process.execPath, ['verification/check-architecture.mjs']);
     await run('architecture-tests', process.execPath, ['--test', 'verification/architecture.test.mjs']);
+    await run('ast-grep-test', astGrepBin, ['test', '-c', 'sgconfig.yml']);
+    await run('ast-grep-scan', astGrepBin, ['scan', '-c', 'sgconfig.yml']);
     await run('typescript', process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.json'], { cwd: frontend });
     await run('vitest', 'npm', ['test'], { cwd: frontend });
     await run('vite-build', process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', build], { cwd: frontend });

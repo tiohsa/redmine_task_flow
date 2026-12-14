@@ -1,91 +1,48 @@
-# Redmine Task Flow — Agent Guide
+# AGENTS.md
 
-日本語で回答する。このガイドは `plugins/redmine_task_flow/` 配下に適用する。
+日本語で回答する。`plugins/redmine_task_flow/` 配下の Redmine 6.0 / 6.1 / 7.0 向け DAG タスクフロープラグインに適用する。このファイルは 100 行未満に保ち、詳細は `agents/rules/` と `docs/` を参照する。
 
-## プロジェクト概要・構成
+## 1. Architecture & Directory Map
 
-Redmine 6.0 / 6.1 / 7.0 向けのビジュアル DAG タスクフローエディタ＆チケット一括起票プラグイン（プラグイン ID: `redmine_task_flow`）。
+- **Mode:** `BROWNFIELD_RATCHET`（既存の Redmine / Vite 構成を保持し、例外は `verification/architecture-baseline.json` で管理）
+- **Dependency Rule (`->` = may import from):**
+  - Frontend: `components/`, `store/`, `App.tsx` -> `features/<feature>/index.ts` -> `features/<feature>/internal/domain/` -> `types/`（`api/client.ts`・`core/` に外部 I/O を集約）
+  - Backend: `app/controllers/` -> `TaskFlow::Features::<Feature>::Public` -> `Internal::Domain`（SQL・外部 I/O は `app/services/task_flow/infrastructure/` に集約）
+- **Key Paths:**
+  - `init.rb`, `config/routes.rb`, `app/controllers/task_flows_controller.rb`, `app/views/task_flows/index.html.erb`: エントリーポイント（`:create_issues_via_flow`, `:add_issues`, `:manage_issue_relations` の 3 権限 + セッション認証 + CSRF 保護）
+  - `app/services/task_flow/` / `frontend/src/features/<feature>/`: 機能モジュール。外部から `*/internal/*` への直接参照は禁止（`index.ts` / `public.rb` の公開入口のみ使用）
+  - `frontend/src/domain/`, `frontend/src/core/`, `frontend/src/api/client.ts`: 共通純粋ドメインおよびブラウザ/HTTP I/O ラッパー
+  - `assets/javascripts/task_flow.js`, `assets/stylesheets/task_flow.css`: `frontend/` のビルド生成物（直接編集禁止）
+  - `sgconfig.yml`, `rules/`, `rule-tests/`: `ast-grep` 宣言的ルールとテスト（生ログ出力禁止・Three-Strike 昇格先）
+  - `verification/`: 境界・SPEC 対応検証（`check-architecture.mjs`）、統合検証（`verify-cli.mjs`）、E2E 定義（`feature-map.json`, `start-e2e.sh`）
+- **Feature Reference:** 新規機能・テストは `frontend/src/features/bulk-node-edit/` と `docs/bulk-node-edit/SPEC.md` に倣う（レガシー実装はコピーしない）。
 
-- `init.rb`: プラグイン登録、`task_flow` プロジェクトモジュール、`:create_issues_via_flow` 権限、プロジェクトメニュー定義（`:create_issues_via_flow`, `:add_issues`, `:manage_issue_relations` の 3 権限すべてで表示制御）。
-- `config/routes.rb`: `/projects/:project_id/task_flow`（`index`, `bootstrap`, `bulk_create`）のルーティング定義。
-- `config/locales/`: `en.yml` / `ja.yml`（ラベル・権限・`task_flow.errors.*`）。
-- `app/controllers/task_flows_controller.rb`: 画面表示および JSON API（`api_request? = false` により Rails セッション認証 + CSRF 保護を使用）。
-- `app/services/task_flow/`:
-  - `bootstrap_presenter.rb`: プロジェクト・トラッカー・許可ステータス・可視カスタムフィールド・担当者・バージョン情報を整形。
-  - `bulk_creator.rb`: 事前検証（上限・構造・循環依存）と `Issue.transaction` 内でのトポロジカル順一括起票・ロールバック。
-- `app/views/task_flows/index.html.erb`: React マウントポイント（`#redmine-task-flow-root.task-flow-root`）へ `data-*` 属性で設定を渡す（API キーは出力しない）。
-- `frontend/`: React + TypeScript + `@xyflow/react` + Zustand + `@dagrejs/dagre` + Tailwind CSS（`.task-flow-root` スコープ、Preflight 無効）+ Vite / Vitest。
-- `assets/javascripts/task_flow.js`, `assets/stylesheets/task_flow.css`: `frontend/` のビルド生成物（IIFE 単一バンドル）。直接編集せず `frontend/src/` を編集して再ビルドする。
-- `test/`: Redmine 本体のテストヘルパーを使う Minitest（`unit/` と `integration/`）。
-- `docs/`: **機能ごとの仕様・設計・テスト仕様の正本（Source of Truth）**。機能ごとに仕様書を整理し、古い記述や不要なファイルを残さず常に実装と一致した最新状態に保つ。
+## 2. Active Rules (`agents/rules/`)
 
-## 開発環境・ビルド・テストコマンド
+- `agents/rules/testing-anti-patterns.md` — テスト作成・変更時（公開契約・I/O 境界モック・具体アサーション・SPEC ID 対応・規模上限）
+- `agents/rules/logging-and-secrets.md` — ログ・外部 I/O・シークレット/API キー保護
 
-このチェックアウトでは親の `../../docker-compose.yml`（Redmine 7.0.2 / MariaDB 11.4、接続先 `http://localhost:3000`）を使用する。プラグイン固有の gem や DB マイグレーションは不要。
+## 3. Standard Development & Testing Workflow
 
-### Docker 環境（プラグインルートから実行）
+1. **仕様・受け入れ条件の確認:** 仕様変更・新規機能は着手前に `docs/<feature>/SPEC.md` へ正常系と境界値/失敗系をテスト ID 付きで定義し、実装と `docs/`（正本）・`verification/feature-map.json` を常に同期する。
+2. **境界・規約準拠の実装:**
+   - 構文検索・検査には `ast-grep run` / `ast-grep scan` を活用する。
+   - ファイル単位・無理由の抑止コメント（`@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `rubocop:disable` 等）を禁止。既存例外の解消時は `architecture-baseline.json` から削除する。
+   - Ruby は 2 スペース/`TaskFlow` 名前空間/`Issue#safe_attributes=` 経由で保存。TS は `strict: true`、CSS は `.task-flow-root` スコープを維持。API キーを HTML・ログ・テスト・コミットに出力しない。
+3. **ビルド・テストコマンド:**
+   - Docker 環境（`../../docker-compose.yml`）: `docker compose -f ../../docker-compose.yml up -d` / Ruby・ビュー・`assets/` 変更後は `restart redmine`
+   - フロントエンド（`frontend/`）: `npm run build`（`../assets/` へ出力）/ `npm test`（Vitest）
+   - バックエンド Minitest: `bash verification/run-minitest.sh`（単体指定可。Docker 外は `RAILS_ENV=test bundle exec rails test plugins/redmine_task_flow/test`）
+4. **統合検証コマンド & 実ブラウザ E2E（変更時は必須）:**
+   - UI や API を変更した場合は `bash verification/start-e2e.sh` で評価用 Redmine（`http://127.0.0.1:3001`）を起動し、初期表示・D&D・一括起票とエラー表示・再読み込み復元・権限不足時の挙動を確認する。
+   - コマンドライン統合検証（`--help` で環境変数一覧を表示）:
+     ```bash
+     node verification/verify-cli.mjs
+     ```
+     （Docker/ブラウザなしのローカル検証は `node verification/verify-cli.mjs --local`）
+5. **コミット規約:** Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` 等）を使用する。
 
-```bash
-docker compose -f ../../docker-compose.yml up -d
-docker compose -f ../../docker-compose.yml restart redmine
-```
+## 4. Continuous Hardening (Three-Strike Rule)
 
-- Ruby ファイル・ルート・ビュー・`assets/` の変更を反映するには `redmine` コンテナを再起動する。
-
-### フロントエンド（`frontend/` 配下で実行）
-
-```bash
-npm run build        # tsc -b && vite build（../assets/ へ IIFE バンドル出力）
-npm run build:watch  # 監視ビルド
-npm test             # Vitest 実行
-```
-
-### バックエンド（Minitest）
-
-- コンテナ内実行（プラグインルートから）:
-
-```bash
-bash verification/run-minitest.sh
-```
-
-- 単一ファイル実行例:
-
-```bash
-bash verification/run-minitest.sh plugins/redmine_task_flow/test/unit/task_flow/bulk_creator_test.rb
-```
-
-- Docker を使わない場合（Redmine 本体のルートから）:
-
-```bash
-RAILS_ENV=test bundle exec rails test plugins/redmine_task_flow/test
-```
-
-- Docker では `run-minitest.sh` が同じ MariaDB に `redmine_task_flow_test` を用意し、`RAILS_ENV=test` の一時コンテナでマイグレーションとテストを実行する。Docker 外で実行する場合は Redmine 本体の `config/database.yml` に専用の `test:` DB を設定・準備する。
-
-## テスト・検証要件
-
-- 新規機能や仕様に関わる修正は、実装前に `docs/` の該当仕様（新規機能は該当ディレクトリの `SPEC.md`）で受け入れ条件、正常系、境界値、失敗時の振る舞いと必要なテストを確定する。
-- プラグインルートで `node verification/verify-cli.mjs` を実行する。Docker・Playwright の準備と `--local` の範囲は [テスト・検証仕様](docs/06-testing-and-verification.md) を参照する。
-- 公開入口から観測できる結果に対して Minitest／Vitest の回帰テストを書く。境界値・失敗系とテスト ID の対応を仕様で確認する。[テスト品質ルール](agents/rules/testing-anti-patterns.md)
-- 利用者向けの入口や検証シナリオを変更したら [機能マップ](verification/feature-map.json) の対応箇所を更新する。
-- **実ブラウザでのテストを必須とする**: 単体テスト・結合テストに加え、UI や API 挙動を変更した場合は `bash verification/start-e2e.sh` で評価用 Redmine（`http://127.0.0.1:3001`）を起動する。実ブラウザで画面初期表示、ノード/エッジ操作・D&D、一括起票とエラー表示、再読み込み後の保存結果・下書き復元、権限不足時の挙動を確認する。
-- 実行したコマンドと結果を報告し、環境制約により実行できなかった検証は明記する。
-
-## 新規機能の境界
-
-- UI・ストア → `frontend/src/features/<feature>/index.ts` → ドメインの順に依存させる。Rails はコントローラー → `TaskFlow::Features::<Feature>::Public`（`app/services/task_flow/features/<feature>/public.rb`）→ ドメインの順に依存させる。
-- 他の機能や UI からは公開入口を使う。機能内の純粋な処理は `internal/domain/` に置く。[実装例](verification/_reference-example/README.md)と[ルール一覧](agents/rules/_sections.md)を参照する。
-- 境界とテスト品質の既存例外は Ratchet Mode で追跡する。例外を解消したら同じ変更でベースラインから削除する。
-- 同種のレビュー修正が 2 回発生したら、静的ルールまたは共通の安全な API に落とし込む。
-
-## コード規約・セキュリティ
-
-- **Ruby**: 2 スペースインデント、`snake_case` ファイル名、`CamelCase` クラス名。補間不要な文字列は原則シングルクォート。追加クラスは `TaskFlow` 名前空間に置く。
-- **TypeScript / CSS**: `tsconfig.json` の `strict: true` を維持する。Tailwind CSS は `.task-flow-root` スコープを維持し、Redmine 本体の CSS と衝突させない。
-- **認証・セキュリティ**: `TaskFlowsController` のセッション認証・3 権限検証・CSRF 保護（`X-CSRF-Token`）を維持する。ユーザー API キーをページ・ログ・テスト・コミットに含めない。チケット作成時は `Issue#safe_attributes=` を経由し、Redmine 標準の権限制御・無効化フィールド制御を維持する。
-- **生成物**: `assets/javascripts/task_flow.js` と `assets/stylesheets/task_flow.css` は `frontend/` から生成されるため直接編集しない。
-
-## コミット・ドキュメント運用
-
-- Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` 等）を使用する。
-- 機能追加・仕様変更時は `docs/` 配下の該当仕様書（正本）およびテストを同時に更新し、仕様書を常に最新に保つ（不要・陳腐化した記述は削除する）。
+- レビュー指摘や検証失敗が **3 回以上** 繰り返された場合は、`check-architecture.mjs`、`ast-grep` ルール（`rules/*.yml` + `rule-tests/*.yml`）、または `core/`・`infrastructure/` の安全ラッパーへ昇格させる。
+- 人間の明示的承認なく `sgconfig.yml`, `rules/`, `rule-tests/`, `agents/rules/`, `verification/`, ベースラインを弱める変更をしない。

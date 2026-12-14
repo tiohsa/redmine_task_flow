@@ -1,0 +1,10 @@
+id: no-raw-console-ts
+valid:
+  - 'logger.info("task_flow.bulk_create", { count: 2 })'
+  - 'const value = formatConsoleLabel("ready")'
+invalid:
+  - 'console.log("debug", payload)'
+  - 'console.error("failed", err)'
+  - 'console.warn("warning")'
+  - 'console.info("info", id)'
+  - 'console.debug("trace")'

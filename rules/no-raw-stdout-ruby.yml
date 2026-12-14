@@ -1,0 +1,20 @@
+id: no-raw-stdout-ruby
+language: Ruby
+severity: error
+message: 製品コードでの生の puts / print / p 出力は禁止です。Rails.logger または app/services/task_flow/infrastructure/logging/ を使用してください。
+note: 詳細は agents/rules/logging-and-secrets.md を参照してください。
+files:
+  - app/**/*.rb
+  - init.rb
+ignores:
+  - app/services/task_flow/infrastructure/logging/**/*
+rule:
+  all:
+    - kind: call
+    - has:
+        field: method
+        regex: ^(puts|print|p)$
+    - not:
+        has:
+          field: receiver
+          regex: .*

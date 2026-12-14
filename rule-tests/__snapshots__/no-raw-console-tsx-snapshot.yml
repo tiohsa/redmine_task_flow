@@ -1,0 +1,20 @@
+id: no-raw-console-tsx
+snapshots:
+  "console.error(\"render error\", err)":
+    labels:
+    - source: console.error("render error", err)
+      style: primary
+      start: 0
+      end: 34
+  console.log("mounted"):
+    labels:
+    - source: console.log("mounted")
+      style: primary
+      start: 0
+      end: 22
+  console.warn("deprecated"):
+    labels:
+    - source: console.warn("deprecated")
+      style: primary
+      start: 0
+      end: 26
