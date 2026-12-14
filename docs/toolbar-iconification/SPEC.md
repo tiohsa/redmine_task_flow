@@ -40,8 +40,8 @@
 | 2 | JSON出力 | `bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80`（上向きエクスポート SVG） | `onOpenJsonExport(exportJson())` | 常時操作可 |
 | 3 | JSON読込 | `bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80`（下向きインポート SVG＋隠し `<input type="file" accept=".json,application/json">`） | `fileInputRef.current?.click()` → `importJson(...)` | 常時操作可 |
 | 4 | サンプル初期化 | `bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80`（反時計回りリセット矢印 SVG） | `resetToSample()` | 常時操作可 |
-| 5 | 新規フローとしてリセット | `h-10 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl`（テキストボタン） | `resetFlow()` | **`isSubmitted === true` のときのみ表示** |
-| 6 | Redmineに一括登録 | `bg-[#00965e] hover:bg-[#007f4f] text-white`（クラウド＋チェック SVG）＋右上件数バッジ（`data-testid="bulk-create-count-badge"`, `nodes.length`） | `submitBulkCreate()` | `isSubmitting \|\| isSubmitted \|\| nodes.length === 0` |
+| 5 | 新規フローとしてリセット | `bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80`（通常時） / `bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm`（`isSubmitted` 時）（新規ドキュメント＋プラス SVG） | 確認ダイアログ経由で `resetFlow()` | 常時表示。`isSubmitting` 時は `disabled` |
+| 6 | Redmineに一括登録 | `bg-[#00965e] hover:bg-[#007f4f] text-white`（クラウド＋チェック SVG）＋右上件数バッジ（`data-testid="bulk-create-count-badge"`, `nodes.length`） | 検証通過後、確認ダイアログ経由で `submitBulkCreate()` | `isSubmitting \|\| isSubmitted \|\| nodes.length === 0` |
 | - | 区切り線 | `w-px h-6 bg-slate-200 mx-0.5`（`onToggleFullscreen` 指定時） | - | - |
 | 7 | 全画面 / 全画面解除 | `bg-white hover:bg-slate-100 text-slate-600`（通常時） / `bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200`（全画面時） | `onToggleFullscreen()` | `onToggleFullscreen` があるとき表示。`isSubmitted` 時も常時操作可 |
 
@@ -56,7 +56,7 @@
 
 - すべてのアイコンボタンおよび `<input type="date">` に明示的な `aria-label` を付与する（SVG には `aria-hidden="true"` を付与）。
   - 左上: `タスク追加`, `親グループ枠`, `左→右 自動整列`, `日程自動伝播`, `Undo`（ツールチップ: `元に戻す (Undo)`）, `Redo`（ツールチップ: `やり直す (Redo)`）
-  - 右上: `フロー基準日`, `JSON出力`, `JSON読込`, `サンプル初期化`, `Redmineに一括登録 (${nodes.length}件)`（送信中: `登録中...`, 完了後: `登録完了`）, `全画面表示` / `全画面解除`
+  - 右上: `フロー基準日`, `JSON出力`, `JSON読込`, `サンプル初期化`, `新規フローとしてリセット`（`aria-haspopup="dialog"`）, `Redmineに一括登録 (${nodes.length}件)`（送信中: `登録中...`, 完了後: `登録完了`, `aria-haspopup="dialog"`）, `全画面表示` / `全画面解除`
 - 全画面トグルボタンには `aria-pressed={isFullscreen}` を設定し、状態に応じて `aria-label`（`全画面表示` ⇔ `全画面解除`）とツールチップ（`全画面表示` ⇔ `全画面解除 (Esc)`）を切り替える。
 - 一括登録ボタンは状態に応じて `aria-label` とツールチップを共通の `bulkCreateLabel`（通常時: `Redmineに一括登録 (${nodes.length}件)`、送信中: `登録中...`、送信完了後: `登録完了`）で切り替える。
 
@@ -64,11 +64,11 @@
 
 - **件数バッジ**: 一括登録ボタン右上に `nodes.length` を表示する（送信中・送信完了時の表示およびスピナー／完了アイコン切替を含む）。
 - **無効化境界条件**:
-  - `isSubmitted === true`: 編集系ボタン（タスク追加、親グループ枠、左→右 自動整列、日程自動伝播、Undo、Redo、一括登録）およびフロー基準日入力を `disabled`。JSON 出力・JSON 読込・サンプル初期化・全画面トグルは操作可。「新規フローとしてリセット」ボタンを表示。
+  - `isSubmitted === true`: 編集系ボタン（タスク追加、親グループ枠、左→右 自動整列、日程自動伝播、Undo、Redo、一括登録）およびフロー基準日入力を `disabled`。JSON 出力・JSON 読込・サンプル初期化・新規フローとしてリセット（`isSubmitted` 時は強調色）・全画面トグルは操作可。
   - `past.length === 0`: Undo を `disabled`。
   - `future.length === 0`: Redo を `disabled`。
   - `nodes.length === 0`: 一括登録を `disabled`。
-  - `isSubmitting === true`: 一括登録を `disabled` とし、スピナー＋「登録中...」状態を表現。
+  - `isSubmitting === true`: 一括登録および新規フローとしてリセットを `disabled` とし、一括登録はスピナー＋「登録中...」状態を表現。
 - **CSS スコープ**: `.task-flow-root` スコープおよび `tsconfig.json` の `strict: true` を維持する。
 
 ## 7. Required Tests

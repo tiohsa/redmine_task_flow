@@ -27,7 +27,10 @@ interface FlowCanvasProps {
   onOpenJsonExport: (jsonText: string) => void;
   onOpenSavedFlows?: () => void;
   onOpenBulkNodeEdit?: () => void;
+  onRequestResetFlow?: () => void;
+  onRequestBulkCreate?: () => void;
   bulkNodeEditOpen?: boolean;
+  confirmDialogOpen?: boolean;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -36,7 +39,10 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   onOpenJsonExport,
   onOpenSavedFlows,
   onOpenBulkNodeEdit,
+  onRequestResetFlow,
+  onRequestBulkCreate,
   bulkNodeEditOpen = false,
+  confirmDialogOpen = false,
   isFullscreen = false,
   onToggleFullscreen,
 }) => {
@@ -180,7 +186,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (bulkNodeEditOpen) return;
+      if (bulkNodeEditOpen || confirmDialogOpen) return;
       const isMod = e.ctrlKey || e.metaKey;
 
       if (isMod && e.key.toLowerCase() === 'z') {
@@ -234,6 +240,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     bulkNodeEditOpen,
+    confirmDialogOpen,
     nodes,
     selectedNodeId,
     selectedEdgeId,
@@ -251,6 +258,8 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
         onOpenJsonExport={onOpenJsonExport}
         onOpenSavedFlows={onOpenSavedFlows}
         onOpenBulkNodeEdit={onOpenBulkNodeEdit}
+        onRequestResetFlow={onRequestResetFlow}
+        onRequestBulkCreate={onRequestBulkCreate}
         isFullscreen={isFullscreen}
         onToggleFullscreen={onToggleFullscreen}
       />

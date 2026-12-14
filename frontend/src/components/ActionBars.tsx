@@ -5,6 +5,8 @@ interface ActionBarsProps {
   onOpenJsonExport: (jsonText: string) => void;
   onOpenSavedFlows?: () => void;
   onOpenBulkNodeEdit?: () => void;
+  onRequestResetFlow?: () => void;
+  onRequestBulkCreate?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -43,6 +45,8 @@ export const ActionBars: React.FC<ActionBarsProps> = ({
   onOpenJsonExport,
   onOpenSavedFlows,
   onOpenBulkNodeEdit,
+  onRequestResetFlow,
+  onRequestBulkCreate,
   isFullscreen = false,
   onToggleFullscreen,
 }) => {
@@ -418,22 +422,46 @@ export const ActionBars: React.FC<ActionBarsProps> = ({
           </button>
         </TooltipWrapper>
 
-        {isSubmitted && (
+        <TooltipWrapper label="新規フローとしてリセット">
           <button
             type="button"
-            onClick={resetFlow}
-            className="h-10 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition active:scale-95 whitespace-nowrap"
+            disabled={isSubmitting}
+            onClick={() => (onRequestResetFlow ? onRequestResetFlow() : resetFlow())}
+            aria-label="新規フローとしてリセット"
+            aria-haspopup="dialog"
+            className={`w-10 h-10 rounded-xl flex items-center justify-center transition active:scale-95 disabled:opacity-40 ${
+              isSubmitted
+                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'
+                : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80'
+            }`}
           >
-            新規フローとしてリセット
+            <svg
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <line x1="9" y1="15" x2="15" y2="15" />
+            </svg>
           </button>
-        )}
+        </TooltipWrapper>
 
         <TooltipWrapper label={bulkCreateLabel}>
           <button
             type="button"
             disabled={isSubmitting || isSubmitted || nodes.length === 0}
-            onClick={submitBulkCreate}
+            onClick={() =>
+              onRequestBulkCreate ? onRequestBulkCreate() : submitBulkCreate()
+            }
             aria-label={bulkCreateLabel}
+            aria-haspopup="dialog"
             className="relative w-10 h-10 rounded-xl bg-[#00965e] hover:bg-[#007f4f] disabled:bg-slate-300 disabled:text-slate-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
           >
             {isSubmitting ? (

@@ -11,6 +11,7 @@
         "editor": "[data-testid=\"task-flow-editor-container\"]",
         "addTask": "button[aria-label=\"タスク追加\"]",
         "bulkNodeEdit": "button[aria-label=\"属性を一括変更\"]",
+        "resetFlow": "button[aria-label=\"新規フローとしてリセット\"]",
         "fullscreen": "button[aria-label=\"全画面表示\"]"
       },
       "flows": [
@@ -52,6 +53,14 @@
           "id": "docker-minitest-database",
           "checks": ["minitest"],
           "invariants": ["Rails の fixture は同じ MariaDB 内の Minitest 専用 DB を使う"]
+        },
+        {
+          "id": "confirm-dialogs",
+          "checks": ["vitest", "browser-smoke"],
+          "invariants": [
+            "新規フローとしてリセットは常時アイコン表示し、確認ダイアログ確定時のみフローと自動下書きを破棄して名前付き保存フローを保持する",
+            "一括登録はクライアント検証通過後のみ確認ダイアログを表示し、確定時のみ bulk_create を実行する"
+          ]
         },
         {
           "id": "fullscreen-layering",

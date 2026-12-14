@@ -318,6 +318,7 @@ export interface FlowStoreState {
   applyAutoLayout: () => void;
 
   // Submission & persistence
+  validateBeforeBulkCreate: () => boolean;
   submitBulkCreate: () => Promise<void>;
   closeResultModal: () => void;
   resetFlow: () => void;
@@ -1127,16 +1128,15 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     persistDraftIfReady(get());
   },
 
-  submitBulkCreate: async () => {
+  validateBeforeBulkCreate: () => {
     const state = get();
-    if (state.isSubmitting || state.isSubmitted) return;
+    if (state.isSubmitting || state.isSubmitted) return false;
 
     if (state.nodes.length === 0) {
       state.addToast('warning', '登録するタスクノードがありません');
-      return;
+      return false;
     }
 
-    // Pre-submit client validation
     const errorsMap: Record<string, string[]> = {};
     let firstErrorNodeId: string | null = null;
     for (const node of state.nodes) {
@@ -1154,8 +1154,16 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
         'error',
         '入力エラーのあるノードがあります。右側のインスペクタを確認してください',
       );
-      return;
+      return false;
     }
+
+    set({ validationErrors: {} });
+    return true;
+  },
+
+  submitBulkCreate: async () => {
+    if (!get().validateBeforeBulkCreate()) return;
+    const state = get();
 
     set({ isSubmitting: true, validationErrors: {}, submitErrorMessages: [] });
 
