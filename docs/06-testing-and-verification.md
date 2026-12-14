@@ -127,7 +127,7 @@ GitHub Actions の PR 検証では、ベースブランチの例外一覧が存�
 | `persistence.test.ts` | `domain/persistence.ts` | 4 | `QuotaExceededError` 捕捉、JSON インポート時の無効 ID フォールバックと警告収集、保存名バリデーション（空白・50文字上限）、名前付き保存データの正規化・破損 JSON 耐性・5件上限 |
 | `savedFlows.test.tsx` | `components/SavedFlowsModal.tsx`, `store/useFlowStore.ts`, `App.tsx` | 5 | 5件までの新規保存・再初期化後保持・6件目上限エラー・削除後再保存、読込（Undo 連携・自動下書き同期・`isSubmitted` 時操作・無効 ID フォールバック）、上書き保存、`QuotaExceededError` 耐性、全画面モーダル重なり順と `Esc` 抑止 |
 | `client.test.ts` | `api/client.ts` | 1 | `X-CSRF-Token`・`X-Requested-With` 付与、HTML リダイレクト応答時の `SessionExpiredError` 検知 |
-| `inspectorPanel.test.tsx` | `components/InspectorPanel.tsx` | 8 | 折りたたみ/展開、ノード追加・ダブルクリック時の自動展開とフォーカス、送信済み/エラー時操作、クリック伝播抑止 |
+| `inspectorPanel.test.tsx` | `components/InspectorPanel.tsx` | 15 | 折りたたみ/展開、ノード追加時の折りたたみ維持・展開時フォーカス、ダブルクリック時の自動展開とフォーカス、送信済み/エラー時操作、クリック伝播抑止 |
 | `fullscreenToggle.test.tsx` | `App.tsx`, `components/ActionBars.tsx` | 6 | `aria-label` / `aria-pressed` による全画面 ON/OFF、`Esc` 解除、入力要素・モーダル表示中の `Esc` 抑止、状態保持、`isSubmitted` 時操作可 |
 | `actionBars.test.tsx` | `components/ActionBars.tsx` | 5 | 全アイコンボタン（`保存・読込` 含む）の `aria-label` と下向きツールチップ（`top-full mt-2`）、件数バッジ、無効化境界条件、`isSubmitting` / `isSubmitted` / リセット表示、各クリックハンドラ |
 | `cursorStyles.test.ts` | `index.css` | 2 | `.task-flow-root` スコープ内のカスタム grab/grabbing カーソル定義 |

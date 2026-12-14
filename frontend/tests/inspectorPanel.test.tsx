@@ -69,49 +69,87 @@ describe('useFlowStore inspector collapse state (unit)', () => {
     expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
   });
 
-  it('auto-expands on focusSubjectSeq increment (triggerFocusSubject, addTaskNode, addGroupNode) but NOT on selectNode/selectEdge', () => {
+  it('keeps expanded state and increments focusSubjectSeq on addTaskNode/addGroupNode when expanded', () => {
+    const seq0 = useFlowStore.getState().focusSubjectSeq;
+    const taskId = useFlowStore.getState().addTaskNode({ position: { x: 400, y: 0 } });
+    expect(useFlowStore.getState().selectedNodeId).toBe(taskId);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(false);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seq0 + 1);
+
+    const groupId = useFlowStore.getState().addGroupNode({ x: 500, y: 0 });
+    expect(useFlowStore.getState().selectedNodeId).toBe(groupId);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seq0 + 2);
+  });
+
+  it('keeps collapsed state on selectNode, selectEdge, and triggerFocusSubject auto-expands', () => {
     const id1 = useFlowStore.getState().addTaskNode({ position: { x: 0, y: 0 } });
     const id2 = useFlowStore.getState().addTaskNode({ position: { x: 300, y: 0 } });
-    const conn = useFlowStore.getState().connectNodes({
-      source: id1,
-      target: id2,
-      sourceHandle: null,
-      targetHandle: null,
-    });
-    expect(conn.ok).toBe(true);
+    useFlowStore.getState().connectNodes({ source: id1, target: id2, sourceHandle: null, targetHandle: null });
     const edgeId = useFlowStore.getState().edges[0].id;
 
-    // Collapse the panel
     useFlowStore.getState().setInspectorCollapsed(true);
-    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
-
-    // Simple click selection must NOT auto-expand
     useFlowStore.getState().selectNode(id1);
     expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
 
     useFlowStore.getState().selectEdge(edgeId);
     expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
 
-    // triggerFocusSubject (e.g. double-click) MUST auto-expand and increment focusSubjectSeq
     const prevSeq = useFlowStore.getState().focusSubjectSeq;
     useFlowStore.getState().selectNode(id1);
     useFlowStore.getState().triggerFocusSubject();
     expect(useFlowStore.getState().focusSubjectSeq).toBe(prevSeq + 1);
     expect(useFlowStore.getState().isInspectorCollapsed).toBe(false);
+  });
 
-    // addTaskNode while collapsed MUST auto-expand
+  it('keeps collapsed state and selects added node on addTaskNode and addGroupNode when collapsed', () => {
     useFlowStore.getState().setInspectorCollapsed(true);
-    const seqBeforeTask = useFlowStore.getState().focusSubjectSeq;
-    useFlowStore.getState().addTaskNode({ position: { x: 100, y: 200 } });
-    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBeforeTask + 1);
-    expect(useFlowStore.getState().isInspectorCollapsed).toBe(false);
+    const seqBefore = useFlowStore.getState().focusSubjectSeq;
 
-    // addGroupNode while collapsed MUST auto-expand
+    const taskId = useFlowStore.getState().addTaskNode({ position: { x: 100, y: 200 } });
+    expect(useFlowStore.getState().selectedNodeId).toBe(taskId);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+
+    const groupId = useFlowStore.getState().addGroupNode({ x: 50, y: 50 });
+    expect(useFlowStore.getState().selectedNodeId).toBe(groupId);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBefore);
+  });
+
+  it('keeps collapsed state on successor (+/Tab) and sibling (Enter) addTaskNode when collapsed', () => {
+    const baseId = useFlowStore.getState().addTaskNode({ position: { x: 0, y: 0 } });
     useFlowStore.getState().setInspectorCollapsed(true);
-    const seqBeforeGroup = useFlowStore.getState().focusSubjectSeq;
-    useFlowStore.getState().addGroupNode({ x: 50, y: 50 });
-    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBeforeGroup + 1);
-    expect(useFlowStore.getState().isInspectorCollapsed).toBe(false);
+    const seqBefore = useFlowStore.getState().focusSubjectSeq;
+
+    const successorId = useFlowStore.getState().addTaskNode({ sourceNodeId: baseId });
+    expect(useFlowStore.getState().selectedNodeId).toBe(successorId);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+
+    const siblingId = useFlowStore.getState().addTaskNode({ siblingOfNodeId: successorId });
+    expect(useFlowStore.getState().selectedNodeId).toBe(siblingId);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBefore);
+  });
+
+  it('keeps collapsed state and shows warning toast on addTaskNode when submitted', () => {
+    useFlowStore.setState({ isSubmitted: true, isInspectorCollapsed: true, toasts: [] });
+    const seqBefore = useFlowStore.getState().focusSubjectSeq;
+
+    expect(useFlowStore.getState().addTaskNode()).toBe('');
+    expect(useFlowStore.getState().nodes).toHaveLength(0);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBefore);
+    expect(useFlowStore.getState().toasts.some((t) => t.type === 'warning')).toBe(true);
+  });
+
+  it('keeps collapsed state and shows warning toast on addGroupNode when submitted', () => {
+    useFlowStore.setState({ isSubmitted: true, isInspectorCollapsed: true, toasts: [] });
+    const seqBefore = useFlowStore.getState().focusSubjectSeq;
+
+    expect(useFlowStore.getState().addGroupNode()).toBe('');
+    expect(useFlowStore.getState().nodes).toHaveLength(0);
+    expect(useFlowStore.getState().isInspectorCollapsed).toBe(true);
+    expect(useFlowStore.getState().focusSubjectSeq).toBe(seqBefore);
+    expect(useFlowStore.getState().toasts.some((t) => t.type === 'warning')).toBe(true);
   });
 });
 
@@ -194,31 +232,50 @@ describe('InspectorPanel component (integration)', () => {
     expect(descInput.value).toBe('テスト仕様書を確認');
   });
 
-  it('auto-expands and focuses subject input on focusSubjectSeq increment, but stays collapsed on simple click-selection', () => {
+  it('focuses subject input when adding a node in expanded state', () => {
     const nodeId = useFlowStore.getState().addTaskNode({ position: { x: 10, y: 10 } });
     renderPanel();
 
-    // Collapse panel
+    act(() => {
+      useFlowStore.getState().addTaskNode({ sourceNodeId: nodeId });
+    });
+    expect(getToggleButton().getAttribute('aria-expanded')).toBe('true');
+    const subjectInput = container.querySelector('#field-subject') as HTMLInputElement;
+    expect(subjectInput.value).toBe('後続タスク');
+    expect(document.activeElement).toBe(subjectInput);
+  });
+
+  it('stays collapsed on click-selection and node addition, and displays added node after manual expand', () => {
+    const nodeId = useFlowStore.getState().addTaskNode({ position: { x: 10, y: 10 } });
+    renderPanel();
     act(() => {
       getToggleButton().click();
-    });
-    expect(getToggleButton().getAttribute('aria-expanded')).toBe('false');
-
-    // Simple click selection should NOT expand
-    act(() => {
       useFlowStore.getState().clearSelection();
       useFlowStore.getState().selectNode(nodeId);
+      useFlowStore.getState().addTaskNode({ position: { x: 100, y: 100 } });
+      useFlowStore.getState().addGroupNode({ x: 200, y: 200 });
     });
     expect(getToggleButton().getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelector('#field-subject')).toBeNull();
 
-    // Double-click / triggerFocusSubject MUST auto-expand and focus subject input
     act(() => {
+      getToggleButton().click();
+    });
+    expect(getToggleButton().getAttribute('aria-expanded')).toBe('true');
+    const manualSubjectInput = container.querySelector('#field-subject') as HTMLInputElement;
+    expect(manualSubjectInput.value).toBe('親チケットグループ');
+  });
+
+  it('auto-expands and focuses subject input on triggerFocusSubject when collapsed', () => {
+    const nodeId = useFlowStore.getState().addTaskNode({ position: { x: 10, y: 10 } });
+    renderPanel();
+    act(() => {
+      getToggleButton().click();
+      useFlowStore.getState().selectNode(nodeId);
       useFlowStore.getState().triggerFocusSubject();
     });
     expect(getToggleButton().getAttribute('aria-expanded')).toBe('true');
     const subjectInput = container.querySelector('#field-subject') as HTMLInputElement;
-    expect(subjectInput).not.toBeNull();
     expect(document.activeElement).toBe(subjectInput);
   });
 

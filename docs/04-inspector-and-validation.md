@@ -12,8 +12,9 @@
 - **折りたたみ時（`true`）**: 幅 `w-10` のスリムバー。展開ボタン（`aria-expanded="false"`, `aria-label="インスペクタパネルを展開"`）のみを表示。
 - トグルボタンのクリック時は `e.stopPropagation()` を呼び出し、親コンテナへのイベント伝播を抑止する。
 - **状態維持と自動展開ルール**:
-  - `selectNode` / `selectEdge` による単純クリック選択では `isInspectorCollapsed` を変更しない（折りたたまれたまま維持）。
-  - `addTaskNode`, `addGroupNode`, `triggerFocusSubject`（ノードのダブルクリック等）を実行した場合は、`focusSubjectSeq` をインクリメントするとともに `isInspectorCollapsed: false` として自動展開する。
+  - `selectNode` / `selectEdge` による単純クリック選択、および `addTaskNode` / `addGroupNode` によるノード追加では `isInspectorCollapsed` を変更しない（折りたたまれたまま維持）。
+  - 展開中（`isInspectorCollapsed === false`）に `addTaskNode` / `addGroupNode` を実行した場合のみ、`focusSubjectSeq` をインクリメントして `#field-subject` へフォーカス・選択する。折りたたみ中にノードを追加した場合は追加ノードを選択状態にするのみで `focusSubjectSeq` はインクリメントしない。
+  - `triggerFocusSubject`（ノードのダブルクリック等）を実行した場合は、`focusSubjectSeq` をインクリメントするとともに `isInspectorCollapsed: false` として自動展開する。
   - `InspectorPanel` は `focusSubjectSeq` の変化を監視し、`focusSubjectSeq > 0 && selectedNode` の場合に `#field-subject` へ `focus()` および `select()` を行う。
 - **送信後・エラー時の操作性**: `isSubmitted === true` や `validationErrors` 存在時でも折りたたみ/展開トグルは常に有効であり、トグルしても入力値・エラー表示・Undo/Redo 履歴は失われない。
 

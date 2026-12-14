@@ -748,8 +748,9 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
       edges: newEdges.map((e) => ({ ...e, selected: false })),
       selectedNodeId: newId,
       selectedEdgeId: null,
-      focusSubjectSeq: prev.focusSubjectSeq + 1,
-      isInspectorCollapsed: false,
+      focusSubjectSeq: prev.isInspectorCollapsed
+        ? prev.focusSubjectSeq
+        : prev.focusSubjectSeq + 1,
     }));
     persistDraftIfReady(get());
     return newId;
@@ -803,8 +804,9 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
       edges: state.edges.map((e) => ({ ...e, selected: false })),
       selectedNodeId: newId,
       selectedEdgeId: null,
-      focusSubjectSeq: prev.focusSubjectSeq + 1,
-      isInspectorCollapsed: false,
+      focusSubjectSeq: prev.isInspectorCollapsed
+        ? prev.focusSubjectSeq
+        : prev.focusSubjectSeq + 1,
     }));
     persistDraftIfReady(get());
     return newId;
