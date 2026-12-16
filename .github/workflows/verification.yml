@@ -1,6 +1,9 @@
 name: Verification
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
@@ -24,9 +27,9 @@ jobs:
       - run: npm ci --prefix frontend
       - name: Verify local checks
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:verification/architecture-baseline.json"; then
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:verification/architecture-baseline.json" 2>/dev/null; then
             git show "$BASE_SHA:verification/architecture-baseline.json" > "$RUNNER_TEMP/architecture-baseline.json"
             export TASK_FLOW_BASELINE_REFERENCE="$RUNNER_TEMP/architecture-baseline.json"
           fi

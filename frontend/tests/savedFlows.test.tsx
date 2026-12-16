@@ -6,11 +6,13 @@ import * as client from '../src/api/client';
 import {
   getDraftStorageKey,
   getSavedFlowsStorageKey,
-  loadDraftFromStorage,
-  loadSavedFlowsFromStorage,
   MAX_SAVED_FLOWS,
   MAX_SAVED_FLOW_NAME_LENGTH,
 } from '../src/domain/persistence';
+import {
+  loadDraftFromStorage,
+  loadSavedFlowsFromStorage,
+} from '../src/core/storage';
 import { useFlowStore } from '../src/store/useFlowStore';
 import type { BootstrapData } from '../src/types/flow';
 

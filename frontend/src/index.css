@@ -27,11 +27,14 @@
   border-color: #e2e8f0;
 }
 
+/* Neutralize Redmine's fixed height (6.x: height: 24px / 7.x: block-size) so padding does not clip text. */
 .task-flow-root button,
 .task-flow-root input,
 .task-flow-root select,
 .task-flow-root textarea {
   margin: 0;
+  height: auto;
+  block-size: auto;
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;

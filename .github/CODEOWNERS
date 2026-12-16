@@ -1,4 +1,5 @@
 /.github/CODEOWNERS @tiohsa
+/.githooks/ @tiohsa
 /AGENTS.md @tiohsa
 /agents/rules/ @tiohsa
 /sgconfig.yml @tiohsa

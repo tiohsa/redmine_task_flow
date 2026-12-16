@@ -3,15 +3,17 @@ import {
   buildNormalizedFlowPayload,
   getDraftStorageKey,
   getSavedFlowsStorageKey,
-  loadSavedFlowsFromStorage,
   MAX_SAVED_FLOWS,
   MAX_SAVED_FLOW_NAME_LENGTH,
   parseAndSanitizeFlowJson,
-  saveDraftToStorage,
-  saveSavedFlowsToStorage,
   validateSavedFlowName,
   type SavedFlowEntry,
 } from '../src/domain/persistence';
+import {
+  loadSavedFlowsFromStorage,
+  saveDraftToStorage,
+  saveSavedFlowsToStorage,
+} from '../src/core/storage';
 import type { BootstrapData, TaskFlowNode } from '../src/types/flow';
 
 const BOOTSTRAP: BootstrapData = {

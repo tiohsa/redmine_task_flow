@@ -30,16 +30,19 @@ import {
 import { validateNodeAttributes } from '../domain/nodeValidation';
 import {
   buildNormalizedFlowPayload,
-  clearDraftFromStorage,
-  loadDraftFromStorage,
-  loadSavedFlowsFromStorage,
   MAX_SAVED_FLOWS,
   parseAndSanitizeFlowJson,
-  saveDraftToStorage,
-  saveSavedFlowsToStorage,
   serializeFlowJson,
   validateSavedFlowName,
 } from '../domain/persistence';
+import {
+  clearDraftFromStorage,
+  loadDraftFromStorage,
+  loadSavedFlowsFromStorage,
+  saveDraftToStorage,
+  saveSavedFlowsToStorage,
+} from '../core/storage';
+import { scheduleTimeout } from '../core/timers';
 import { generateId } from '../domain/uuid';
 import { postBulkCreate, SessionExpiredError } from '../api/client';
 import {
@@ -525,11 +528,9 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     set((state) => ({
       toasts: [...state.toasts, { id, type, message }],
     }));
-    if (typeof window !== 'undefined') {
-      window.setTimeout(() => {
-        get().removeToast(id);
-      }, 4500);
-    }
+    scheduleTimeout(() => {
+      get().removeToast(id);
+    }, 4500);
   },
 
   removeToast: (id) => {

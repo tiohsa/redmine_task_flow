@@ -72,13 +72,13 @@
 
 テストは機能の公開入口を使う。静的チェックは抑止コメント、製品モジュールへの直接の `vi.mock`／`vi.doMock` や Ruby の `TaskFlow` 定数への `stub`、曖昧なアサーション、スパイだけのアサーション、1 ケースあたり 5 検証・40 行の上限を検査する。テストデータの用意や外部 I/O の差し替えにはブラウザー API や Rails の fixture を使える。期待値や実装を写したテスト、間接的なモックはレビューで確認する。[テスト品質ルール](../agents/rules/testing-anti-patterns.md)
 
-新規機能の各ディレクトリに公開入口を置き、`docs/<feature>/SPEC.md` に ``- 正常系 `TEST-ID` 条件`` と、該当する `境界値` または `失敗系` の行を記載する。Ruby の機能名のアンダースコアは仕様書のパスではハイフンに変換する。静的チェックは各 ID で始まる Vitest のテスト名または Rails の `test '...'` が登録されていることを確認する。受け入れ条件を実際に検証しているかはレビューで確認する。実装・テスト例は [一括変更仕様](bulk-node-edit/SPEC.md) と [実装例](../frontend/src/features/bulk-node-edit/index.ts) を参照する。
+新規機能の各ディレクトリに公開入口を置き、`docs/<feature>/SPEC.md` に ``- 正常系 `TEST-ID` 条件`` と、該当する `境界値` または `失敗系` の行を記載する。`features/` ディレクトリを持たない UI 変更等でも、`docs/<feature>/SPEC.md` に上記形式のシナリオ行を記載した場合は同様に検証対象となる。Ruby の機能名のアンダースコアは仕様書のパスではハイフンに変換する。静的チェックは各 ID で始まる Vitest のテスト名または Rails の `test '...'` が登録されていることを確認する。受け入れ条件を実際に検証しているかはレビューで確認する。実装・テスト例は [一括変更仕様](bulk-node-edit/SPEC.md) と [実装例](../frontend/src/features/bulk-node-edit/index.ts) を参照する。
 
 単一ファイル AST のギャップ補完（製品コードの生の `console.*` / `puts` / `print` / `p` 出力禁止や Three-Strike ルールの昇格先）は `sgconfig.yml`、`rules/*.yml`、`rule-tests/*.yml` で管理し、`ast-grep test` と `ast-grep scan` で検証する。ログ・機密情報の規約は [ログとシークレット保護](../agents/rules/logging-and-secrets.md) を参照する。
 
 ベースラインはファイルパス、ルール、対象、前後の空白を除いたソース行と、その重複数を照合する。ケース単位の違反にはケースの内容の SHA-256 も記録する。行番号の移動は許容し、ケース内を変更して同じ違反が残ると失敗する。違反が増えるか、解消済みの例外が残ると失敗する。例外を解消した PR では `node verification/check-architecture.mjs --print-baseline` で現在の候補を確認し、対応する行を [既存例外一覧](../verification/architecture-baseline.json) から削除する。
 
-GitHub Actions の PR 検証では、ベースブランチの例外一覧が存在する場合に件数と内容を比較し、例外の追加を失敗として扱う。Actions の検証と CODEOWNERS レビューをマージ条件にする場合は、対象ブランチのルールセットで `verify-local` とコードオーナーの承認を必須にする。
+GitHub Actions の `main` への `push` および PR 検証では、比較元の例外一覧が存在する場合に件数と内容を比較し、例外の追加を失敗として扱う。Actions の検証と CODEOWNERS レビューをマージ条件にする場合は、対象ブランチのルールセットで `verify-local` とコードオーナーの承認を必須にする。ローカル開発では `.githooks/pre-commit`（`git config core.hooksPath .githooks` で有効化）により、コミット前に `check-architecture.mjs`（`HEAD` とのベースライン比較付き）と `ast-grep scan` を実行する。
 
 ---
 

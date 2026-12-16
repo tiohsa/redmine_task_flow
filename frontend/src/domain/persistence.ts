@@ -18,15 +18,6 @@ export interface ImportResult {
   error?: string;
 }
 
-function extractStorageErrorMessage(err: unknown): string {
-  return err &&
-    typeof err === 'object' &&
-    'message' in err &&
-    typeof (err as { message: unknown }).message === 'string'
-    ? (err as { message: string }).message
-    : 'localStorage save failed';
-}
-
 export function getDraftStorageKey(
   projectId: number | string,
   userId: number | string,
@@ -39,47 +30,6 @@ export function getSavedFlowsStorageKey(
   userId: number | string,
 ): string {
   return `task_flow_saved_v1_${projectId}_${userId}`;
-}
-
-export function saveDraftToStorage(
-  projectId: number | string,
-  userId: number | string,
-  payload: SerializedFlowData,
-): { ok: boolean; error?: string } {
-  try {
-    const key = getDraftStorageKey(projectId, userId);
-    window.localStorage.setItem(key, JSON.stringify(payload));
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: extractStorageErrorMessage(err),
-    };
-  }
-}
-
-export function loadDraftFromStorage(
-  projectId: number | string,
-  userId: number | string,
-): string | null {
-  try {
-    const key = getDraftStorageKey(projectId, userId);
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export function clearDraftFromStorage(
-  projectId: number | string,
-  userId: number | string,
-): void {
-  try {
-    const key = getDraftStorageKey(projectId, userId);
-    window.localStorage.removeItem(key);
-  } catch {
-    // ignore storage errors
-  }
 }
 
 /**
@@ -127,7 +77,7 @@ export function validateSavedFlowName(
   return { ok: true, name: trimmed };
 }
 
-function isValidSavedFlowEntry(entry: unknown): entry is SavedFlowEntry {
+export function isValidSavedFlowEntry(entry: unknown): entry is SavedFlowEntry {
   if (!entry || typeof entry !== 'object') return false;
   const record = entry as Record<string, unknown>;
   if (
@@ -147,46 +97,6 @@ function isValidSavedFlowEntry(entry: unknown): entry is SavedFlowEntry {
     Array.isArray(dataRecord.nodes) &&
     Array.isArray(dataRecord.edges)
   );
-}
-
-/**
- * Loads saved flow entries for the given project and user from localStorage.
- */
-export function loadSavedFlowsFromStorage(
-  projectId: number | string,
-  userId: number | string,
-): SavedFlowEntry[] {
-  try {
-    const key = getSavedFlowsStorageKey(projectId, userId);
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isValidSavedFlowEntry).slice(0, MAX_SAVED_FLOWS);
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Persists up to MAX_SAVED_FLOWS saved flow entries for the given project and user.
- */
-export function saveSavedFlowsToStorage(
-  projectId: number | string,
-  userId: number | string,
-  entries: SavedFlowEntry[],
-): { ok: boolean; error?: string } {
-  try {
-    const key = getSavedFlowsStorageKey(projectId, userId);
-    const normalized = entries.slice(0, MAX_SAVED_FLOWS);
-    window.localStorage.setItem(key, JSON.stringify(normalized));
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: extractStorageErrorMessage(err),
-    };
-  }
 }
 
 export function serializeFlowJson(

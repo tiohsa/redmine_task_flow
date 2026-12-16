@@ -183,3 +183,62 @@ end
   assert.equal(changedCase.status, 1);
   assert.ok(changedCase.output.includes('preview.test.ts:10 [test-size]'), changedCase.output);
 });
+
+test('Spec coverage checks standalone SPEC.md files with scenario IDs and skips legacy SPEC.md without scenario IDs', async (context) => {
+  const root = await mkdtemp(join(tmpdir(), 'task-flow-spec-coverage-'));
+  context.after(() => rm(root, { recursive: true, force: true }));
+
+  async function write(file, content) {
+    const path = join(root, file);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+  }
+
+  await mkdir(join(root, 'verification'));
+  for (const name of ['check-architecture.mjs', 'check-spec-coverage.mjs', 'check-typescript.mjs', 'check_ruby.rb']) {
+    await copyFile(new URL(name, tools), join(root, 'verification', name));
+  }
+  await write('frontend/package.json', '{}');
+  await write('frontend/tsconfig.json', '{"include":["src","tests"],"compilerOptions":{"module":"ESNext"}}');
+  await symlink(fileURLToPath(new URL('../frontend/node_modules', tools)), join(root, 'frontend/node_modules'), 'dir');
+  await write('frontend/src/App.ts', 'export const ok = 1;\n');
+  await write('verification/architecture-baseline.json', '[]');
+
+  async function check() {
+    const log = join(root, 'result.txt');
+    const fd = openSync(log, 'w');
+    try {
+      const child = spawn(process.execPath, ['verification/check-architecture.mjs'], {
+        cwd: root,
+        env: { ...process.env, TASK_FLOW_BASELINE_REFERENCE: '' },
+        stdio: ['ignore', fd, fd],
+      });
+      const status = await new Promise((resolve, reject) => {
+        child.once('error', reject);
+        child.once('exit', resolve);
+      });
+      return { status, output: await readFile(log, 'utf8') };
+    } finally {
+      closeSync(fd);
+    }
+  }
+
+  await write('docs/legacy-only/SPEC.md', '# SPEC: Legacy\n- [ ] Happy Path: legacy behavior\n');
+  assert.equal((await check()).status, 0);
+
+  await write('docs/ui-dialog/SPEC.md', '- 正常系 `UID-01` ダイアログを開く。\n');
+  const onlyHappy = await check();
+  assert.equal(onlyHappy.status, 1);
+  assert.match(onlyHappy.output, /\[spec-coverage\] docs\/ui-dialog\/SPEC\.md: 「- 正常系 `TEST-ID` 条件」と「- 境界値（または失敗系） `TEST-ID` 条件」/);
+  assert.match(onlyHappy.output, /\[spec-coverage\] docs\/ui-dialog\/SPEC\.md: UID-01 で始まるテスト名を追加してください。/);
+
+  await write('docs/ui-dialog/SPEC.md', '- 正常系 `UID-01` ダイアログを開く。\n- 境界値 `UID-02` Esc で閉じる。\n');
+  const missingTests = await check();
+  assert.equal(missingTests.status, 1);
+  assert.match(missingTests.output, /\[spec-coverage\] docs\/ui-dialog\/SPEC\.md: UID-01 で始まるテスト名を追加してください。/);
+  assert.match(missingTests.output, /\[spec-coverage\] docs\/ui-dialog\/SPEC\.md: UID-02 で始まるテスト名を追加してください。/);
+
+  await write('frontend/tests/uiDialog.test.ts', 'test("UID-01 opens", () => { expect(1).toBe(1); });\ntest("UID-02 closes", () => { expect(2).toBe(2); });\n');
+  const covered = await check();
+  assert.equal(covered.status, 0, covered.output);
+});

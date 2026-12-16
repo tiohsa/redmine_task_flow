@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+baseline_ref=""
+cleanup() {
+  if [[ -n "$baseline_ref" && -f "$baseline_ref" ]]; then
+    rm -f "$baseline_ref"
+  fi
+}
+trap cleanup EXIT
+
+if git cat-file -e HEAD:verification/architecture-baseline.json 2>/dev/null; then
+  baseline_ref="$(mktemp)"
+  git show HEAD:verification/architecture-baseline.json > "$baseline_ref"
+  export TASK_FLOW_BASELINE_REFERENCE="$baseline_ref"
+fi
+
+node verification/check-architecture.mjs
+
+if [[ -x frontend/node_modules/.bin/ast-grep ]]; then
+  frontend/node_modules/.bin/ast-grep scan -c sgconfig.yml
+fi
